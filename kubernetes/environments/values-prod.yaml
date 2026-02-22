@@ -1,0 +1,762 @@
+# ============================================================================
+# Production Environment Values
+# ============================================================================
+#
+# TODO: Migrate all plaintext secrets below to Sealed Secrets before going live.
+#
+# HOW TO USE SEALED SECRETS (future migration):
+#
+# 1. Install kubeseal CLI and deploy the Sealed Secrets controller:
+#    helm repo add sealed-secrets https://bitnami-labs.github.io/sealed-secrets
+#    helm install sealed-secrets sealed-secrets/sealed-secrets -n kube-system
+#
+# 2. Create a plain Kubernetes Secret (DO NOT commit this file):
+#    kubectl create secret generic trubanb-postgresql-user \
+#      --from-literal=password=<your-strong-password> \
+#      --dry-run=client -o yaml > /tmp/pg-user-secret.yaml
+#
+# 3. Seal it with kubeseal (safe to commit to git):
+#    kubeseal --format yaml < /tmp/pg-user-secret.yaml > sealed-pg-user-secret.yaml
+#    rm /tmp/pg-user-secret.yaml
+#
+# 4. Apply the sealed secret to the cluster:
+#    kubectl apply -f sealed-pg-user-secret.yaml
+#
+# 5. Switch the password fields below to existingSecret references:
+#    auth:
+#      existingSecret: "trubanb-postgresql-user"
+#      secretKeys:
+#        adminPasswordKey: "password"
+#        userPasswordKey: "password"
+#
+# Secrets to seal (one per service):
+#   - trubanb-postgresql-user         (key: password)
+#   - trubanb-postgresql-accommodation (key: password)
+#   - trubanb-postgresql-reservation   (key: password)
+#   - trubanb-mongodb-rating           (key: mongodb-passwords, mongodb-root-password)
+#   - trubanb-mongodb-notification     (key: mongodb-passwords, mongodb-root-password)
+#   - trubanb-minio                    (key: root-user, root-password)
+#   - trubanb-rabbitmq                 (key: password, erlang-cookie)
+#   - trubanb-jwt                      (key: secret)
+#   - trubanb-grafana-admin            (key: admin-password)
+# ============================================================================
+
+kong:
+  enabled: true
+
+  replicaCount: 2
+
+  proxy:
+    type: LoadBalancer
+    annotations:
+      service.beta.kubernetes.io/aws-load-balancer-type: "nlb"  # Adjust for your cloud provider
+
+  manager:
+    enabled: false
+
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+    requests:
+      cpu: 250m
+      memory: 256Mi
+
+  ingressController:
+    resources:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      requests:
+        cpu: 100m
+        memory: 128Mi
+
+  jwt:
+    enabled: true
+    secret: "CHANGE_ME_JWT_SECRET"  # TODO: migrate to SealedSecret
+
+# ============================================================================
+# DATABASES
+# ============================================================================
+
+postgresql-user:
+  enabled: true
+  auth:
+    username: "userservice"
+    password: "CHANGE_ME_USER_DB_PASSWORD"  # TODO: migrate to SealedSecret
+    database: "userdb"
+  primary:
+    persistence:
+      size: 10Gi
+      storageClass: ""
+    resources:
+      limits:
+        cpu: 1000m
+        memory: 1Gi
+      requests:
+        cpu: 250m
+        memory: 256Mi
+
+postgresql-accommodation:
+  enabled: true
+  auth:
+    username: "accommodationservice"
+    password: "CHANGE_ME_ACCOMMODATION_DB_PASSWORD"  # TODO: migrate to SealedSecret
+    database: "accommodationdb"
+  primary:
+    persistence:
+      size: 20Gi
+      storageClass: ""
+    resources:
+      limits:
+        cpu: 1000m
+        memory: 1Gi
+      requests:
+        cpu: 250m
+        memory: 256Mi
+
+postgresql-reservation:
+  enabled: true
+  auth:
+    username: "reservationservice"
+    password: "CHANGE_ME_RESERVATION_DB_PASSWORD"  # TODO: migrate to SealedSecret
+    database: "reservationdb"
+  primary:
+    persistence:
+      size: 10Gi
+      storageClass: ""
+    resources:
+      limits:
+        cpu: 1000m
+        memory: 1Gi
+      requests:
+        cpu: 250m
+        memory: 256Mi
+
+mongodb-rating:
+  enabled: true
+  auth:
+    username: "ratingservice"
+    password: "CHANGE_ME_RATING_DB_PASSWORD"  # TODO: migrate to SealedSecret
+    rootPassword: "CHANGE_ME_RATING_DB_ROOT_PASSWORD"  # TODO: migrate to SealedSecret
+    database: "ratingsdb"
+  persistence:
+    size: 10Gi
+    storageClass: ""
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+    requests:
+      cpu: 250m
+      memory: 512Mi
+
+mongodb-notification:
+  enabled: true
+  auth:
+    username: "notificationservice"
+    password: "CHANGE_ME_NOTIFICATION_DB_PASSWORD"  # TODO: migrate to SealedSecret
+    rootPassword: "CHANGE_ME_NOTIFICATION_DB_ROOT_PASSWORD"  # TODO: migrate to SealedSecret
+    database: "notificationsdb"
+  persistence:
+    size: 5Gi
+    storageClass: ""
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+    requests:
+      cpu: 250m
+      memory: 512Mi
+
+minio:
+  enabled: true
+  auth:
+    rootUser: "admin"
+    rootPassword: "CHANGE_ME_MINIO_PASSWORD"  # TODO: migrate to SealedSecret
+  replicaCount: 1
+  defaultBuckets: "accommodations:public"
+  persistence:
+    enabled: true
+    size: 50Gi
+    storageClass: ""
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+    requests:
+      cpu: 250m
+      memory: 256Mi
+
+rabbitmq:
+  enabled: true
+  auth:
+    enabled: true
+    username: "trubanb"
+    password: "CHANGE_ME_RABBITMQ_PASSWORD"  # TODO: migrate to SealedSecret
+    erlangCookie: "CHANGE_ME_ERLANG_COOKIE"  # TODO: migrate to SealedSecret
+  persistence:
+    enabled: true
+    size: 5Gi
+    storageClass: ""
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+    requests:
+      cpu: 250m
+      memory: 256Mi
+
+# ============================================================================
+# MICROSERVICES
+# All images use the "release" tag from ghcr.io/tehnotrube.
+# The CI pipeline publishes this tag on every release branch push.
+# ============================================================================
+
+user-service:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/tehnotrube/trubanb-user-service
+    tag: "release"
+    pullPolicy: IfNotPresent
+  service:
+    port: 3000
+    grpcPort: 50051
+
+  database:
+    host: "trubanb-postgresql-user"
+    port: "5432"
+    name: "userdb"
+    username: "userservice"
+    existingSecret: "trubanb-postgresql-user"
+    secretKeys:
+      passwordKey: "password"
+
+  rabbitmq:
+    host: "trubanb-rabbitmq"
+    port: "5672"
+    username: "trubanb"
+    existingSecret: "trubanb-rabbitmq"
+    secretKeys:
+      passwordKey: "password"
+
+  livenessProbe:
+    httpGet:
+      path: /api/users/health
+      port: 3000
+  readinessProbe:
+    httpGet:
+      path: /api/users/health
+      port: 3000
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 200m
+      memory: 256Mi
+
+  jwt:
+    secret: "CHANGE_ME_JWT_SECRET"  # Must match kong.jwt.secret
+
+  ingress:
+    enabled: true
+    jwtEnabled: true
+    publicEnabled: true
+    className: kong
+    annotations:
+      konghq.com/strip-path: "false"
+    hosts:
+      - host: api.trubanb.com
+        paths:
+          - path: /api/users
+            pathType: Prefix
+
+  observability:
+    enabled: true
+    otlpEndpoint: "http://trubanb-jaeger-collector:4318"
+    serviceName: "user-service"
+
+  extraEnv:
+    - name: NODE_ENV
+      value: "production"
+
+accommodation-service:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/tehnotrube/trubanb-accommodation-service
+    tag: "release"
+    pullPolicy: IfNotPresent
+  service:
+    port: 3000
+    grpcPort: 50051
+
+  database:
+    host: "trubanb-postgresql-accommodation"
+    port: "5432"
+    name: "accommodationdb"
+    username: "accommodationservice"
+    existingSecret: "trubanb-postgresql-accommodation"
+    secretKeys:
+      passwordKey: "password"
+
+  minio:
+    host: "trubanb-minio"
+    port: "9000"
+    useSSL: "false"
+    bucket: "accommodations"
+    existingSecret: "trubanb-minio"
+    secretKeys:
+      rootUserKey: "root-user"
+      rootPasswordKey: "root-password"
+
+  rabbitmq:
+    host: "trubanb-rabbitmq"
+    port: "5672"
+    username: "trubanb"
+    existingSecret: "trubanb-rabbitmq"
+    secretKeys:
+      passwordKey: "password"
+
+  livenessProbe:
+    httpGet:
+      path: /api/accommodations/health
+      port: 3000
+  readinessProbe:
+    httpGet:
+      path: /api/accommodations/health
+      port: 3000
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 200m
+      memory: 256Mi
+  ingress:
+    enabled: true
+    jwtEnabled: true
+    publicEnabled: true
+    className: kong
+    annotations:
+      konghq.com/strip-path: "false"
+    hosts:
+      - host: api.trubanb.com
+        paths:
+          - path: /api/accommodations
+            pathType: Prefix
+
+  observability:
+    enabled: true
+    otlpEndpoint: "http://trubanb-jaeger-collector:4318"
+    serviceName: "accommodation-service"
+
+  extraEnv:
+    - name: NODE_ENV
+      value: "production"
+
+reservation-service:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/tehnotrube/trubanb-reservation-service
+    tag: "release"
+    pullPolicy: IfNotPresent
+  service:
+    port: 3000
+    grpcPort: 50052
+
+  database:
+    host: "trubanb-postgresql-reservation"
+    port: "5432"
+    name: "reservationdb"
+    username: "reservationservice"
+    existingSecret: "trubanb-postgresql-reservation"
+    secretKeys:
+      passwordKey: "password"
+
+  rabbitmq:
+    host: "trubanb-rabbitmq"
+    port: "5672"
+    username: "trubanb"
+    existingSecret: "trubanb-rabbitmq"
+    secretKeys:
+      passwordKey: "password"
+
+  livenessProbe:
+    httpGet:
+      path: /api/reservations/health
+      port: 3000
+  readinessProbe:
+    httpGet:
+      path: /api/reservations/health
+      port: 3000
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 200m
+      memory: 256Mi
+  ingress:
+    enabled: true
+    jwtEnabled: true
+    className: kong
+    annotations:
+      konghq.com/strip-path: "false"
+    hosts:
+      - host: api.trubanb.com
+        paths:
+          - path: /api/reservations
+            pathType: Prefix
+
+  observability:
+    enabled: true
+    otlpEndpoint: "http://trubanb-jaeger-collector:4318"
+    serviceName: "reservation-service"
+
+  extraEnv:
+    - name: NODE_ENV
+      value: "production"
+    - name: ACCOMMODATION_GRPC_URL
+      value: "trubanb-accommodation-service:50051"
+
+rating-service:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/tehnotrube/trubanb-rating-service
+    tag: "release"
+    pullPolicy: IfNotPresent
+  service:
+    port: 3000
+
+  mongodb:
+    host: "trubanb-mongodb-rating"
+    port: "27017"
+    database: "ratingsdb"
+    username: "ratingservice"
+    authDatabase: "ratingsdb"
+    existingSecret: "trubanb-mongodb-rating"
+    secretKeys:
+      passwordKey: "mongodb-passwords"
+
+  rabbitmq:
+    host: "trubanb-rabbitmq"
+    port: "5672"
+    username: "trubanb"
+    existingSecret: "trubanb-rabbitmq"
+    secretKeys:
+      passwordKey: "password"
+
+  livenessProbe:
+    httpGet:
+      path: /api/ratings/health
+      port: 3000
+  readinessProbe:
+    httpGet:
+      path: /api/ratings/health
+      port: 3000
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 200m
+      memory: 256Mi
+  ingress:
+    enabled: true
+    jwtEnabled: true
+    className: kong
+    annotations:
+      konghq.com/strip-path: "false"
+    hosts:
+      - host: api.trubanb.com
+        paths:
+          - path: /api/ratings
+            pathType: Prefix
+
+  observability:
+    enabled: true
+    otlpEndpoint: "http://trubanb-jaeger-collector:4318"
+    serviceName: "rating-service"
+
+  extraEnv:
+    - name: NODE_ENV
+      value: "production"
+    - name: RESERVATION_GRPC_URL
+      value: "trubanb-reservation-service:50052"
+
+notification-service:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/tehnotrube/trubanb-notification-service
+    tag: "release"
+    pullPolicy: IfNotPresent
+  service:
+    port: 3000
+
+  userService:
+    grpcUrl: "trubanb-user-service:50051"
+
+  mongodb:
+    host: "trubanb-mongodb-notification"
+    port: "27017"
+    database: "notificationsdb"
+    username: "notificationservice"
+    authDatabase: "notificationsdb"
+    existingSecret: "trubanb-mongodb-notification"
+    secretKeys:
+      passwordKey: "mongodb-passwords"
+
+  rabbitmq:
+    host: "trubanb-rabbitmq"
+    port: "5672"
+    username: "trubanb"
+    existingSecret: "trubanb-rabbitmq"
+    secretKeys:
+      passwordKey: "password"
+
+  livenessProbe:
+    httpGet:
+      path: /api/notifications/health
+      port: 3000
+  readinessProbe:
+    httpGet:
+      path: /api/notifications/health
+      port: 3000
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 200m
+      memory: 256Mi
+  ingress:
+    enabled: true
+    jwtEnabled: true
+    className: kong
+    annotations:
+      konghq.com/strip-path: "false"
+    hosts:
+      - host: api.trubanb.com
+        paths:
+          - path: /api/notifications
+            pathType: Prefix
+
+  observability:
+    enabled: true
+    otlpEndpoint: "http://trubanb-jaeger-collector:4318"
+    serviceName: "notification-service"
+
+  extraEnv:
+    - name: NODE_ENV
+      value: "production"
+
+frontend:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/tehnotrube/trubanb-frontend
+    tag: "release"
+    pullPolicy: IfNotPresent
+  service:
+    port: 80
+
+  livenessProbe:
+    httpGet:
+      path: /
+      port: 80
+  readinessProbe:
+    httpGet:
+      path: /
+      port: 80
+  resources:
+    limits:
+      cpu: 200m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+  ingress:
+    enabled: true
+    className: kong
+    annotations:
+      konghq.com/strip-path: "false"
+    hosts:
+      - host: trubanb.com
+        paths:
+          - path: /
+            pathType: Prefix
+
+# ============================================================================
+# OBSERVABILITY STACK - Production
+# ============================================================================
+
+kube-prometheus-stack:
+  enabled: true
+
+  grafana:
+    enabled: true
+    adminPassword: "CHANGE_ME_GRAFANA_PASSWORD"  # TODO: migrate to SealedSecret
+    service:
+      type: ClusterIP
+    persistence:
+      enabled: true
+      size: 10Gi
+    resources:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      requests:
+        cpu: 200m
+        memory: 256Mi
+
+    additionalDataSources:
+      - name: Loki
+        type: loki
+        url: http://trubanb-loki:3100
+        access: proxy
+        isDefault: false
+      - name: Jaeger
+        type: jaeger
+        url: http://trubanb-jaeger-query:16686
+        access: proxy
+        isDefault: false
+
+    sidecar:
+      dashboards:
+        enabled: true
+        label: grafana_dashboard
+        folderAnnotation: grafana_folder
+        provider:
+          foldersFromFilesStructure: false
+          allowUiUpdates: true
+
+  prometheus:
+    prometheusSpec:
+      retention: 30d
+      storageSpec:
+        volumeClaimTemplate:
+          spec:
+            accessModes: ["ReadWriteOnce"]
+            resources:
+              requests:
+                storage: 50Gi
+      resources:
+        limits:
+          cpu: 1000m
+          memory: 2Gi
+        requests:
+          cpu: 500m
+          memory: 512Mi
+
+  alertmanager:
+    enabled: true
+    alertmanagerSpec:
+      storage:
+        volumeClaimTemplate:
+          spec:
+            accessModes: ["ReadWriteOnce"]
+            resources:
+              requests:
+                storage: 5Gi
+
+  nodeExporter:
+    enabled: true
+
+  kubeStateMetrics:
+    enabled: true
+
+loki:
+  enabled: true
+
+  deploymentMode: SingleBinary
+
+  loki:
+    auth_enabled: false
+    commonConfig:
+      replication_factor: 1
+      path_prefix: /var/loki
+    storage:
+      type: filesystem
+    rulerConfig:
+      storage:
+        type: local
+        local:
+          directory: /var/loki/rules
+
+  singleBinary:
+    replicas: 1
+    persistence:
+      enabled: true
+      size: 50Gi
+    resources:
+      limits:
+        cpu: 500m
+        memory: 1Gi
+      requests:
+        cpu: 200m
+        memory: 256Mi
+
+  read:
+    replicas: 0
+  write:
+    replicas: 0
+  backend:
+    replicas: 0
+  gateway:
+    enabled: false
+
+  chunksCache:
+    enabled: false
+  resultsCache:
+    enabled: false
+
+promtail:
+  enabled: true
+
+  config:
+    clients:
+      - url: http://trubanb-loki:3100/loki/api/v1/push
+
+  resources:
+    limits:
+      cpu: 200m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+jaeger:
+  enabled: true
+
+  provisionDataStore:
+    cassandra: false
+    elasticsearch: false
+    kafka: false
+
+  allInOne:
+    enabled: true
+    resources:
+      limits:
+        cpu: 500m
+        memory: 1Gi
+      requests:
+        cpu: 250m
+        memory: 256Mi
+
+  storage:
+    type: memory  # Consider switching to elasticsearch for long-term trace retention
+
+  collector:
+    enabled: false
+
+  query:
+    enabled: false
+
+  agent:
+    enabled: false
