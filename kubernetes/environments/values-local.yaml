@@ -431,6 +431,7 @@ rating-service:
   ingress:
     enabled: true
     jwtEnabled: true  # Enable JWT protection for this service
+    publicEnabled: true  # Enable public routes (target ratings)
     className: kong
     annotations:
       konghq.com/strip-path: "false"

@@ -469,6 +469,7 @@ rating-service:
   ingress:
     enabled: true
     jwtEnabled: true
+    publicEnabled: true
     className: kong
     annotations:
       konghq.com/strip-path: "false"
