@@ -46,5 +46,13 @@ spec:
               name: {{ include "user-service.fullname" $ }}
               port:
                 number: {{ $.Values.service.port }}
+        # Public user profile by ID (no auth required)
+        - path: /api/users/public/
+          pathType: Prefix
+          backend:
+            service:
+              name: {{ include "user-service.fullname" $ }}
+              port:
+                number: {{ $.Values.service.port }}
   {{- end }}
 {{- end }}

@@ -75,6 +75,10 @@ ingress:
         - path: /api/reservations
           pathType: Prefix
 
+# Accommodation service gRPC client
+accommodationService:
+  grpcUrl: ""  # e.g., trubanb-accommodation-service:50051
+
 # OpenTelemetry / Observability configuration
 observability:
   enabled: false

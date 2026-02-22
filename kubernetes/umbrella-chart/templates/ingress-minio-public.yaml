@@ -1,0 +1,29 @@
+{{- if .Values.minioIngress.enabled -}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}-minio-public
+  labels:
+    app.kubernetes.io/name: minio
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+  annotations:
+    # Public GET-only access — serves accommodation photos without JWT
+    konghq.com/strip-path: "true"
+    konghq.com/methods: GET
+spec:
+  ingressClassName: {{ .Values.minioIngress.className | default "kong" }}
+  rules:
+  {{- range .Values.minioIngress.hosts }}
+    - host: {{ .host | quote }}
+      http:
+        paths:
+          - path: /minio
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $.Release.Name }}-minio
+                port:
+                  number: 9000
+  {{- end }}
+{{- end }}

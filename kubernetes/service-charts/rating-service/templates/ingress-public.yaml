@@ -1,0 +1,30 @@
+{{- if and .Values.ingress.enabled .Values.ingress.publicEnabled -}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "rating-service.fullname" . }}-public
+  labels:
+    {{- include "rating-service.labels" . | nindent 4 }}
+  annotations:
+    {{- with .Values.ingress.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    # NO JWT plugin - public read-only routes (GET only)
+    konghq.com/methods: GET
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+  {{- range .Values.ingress.hosts }}
+    - host: {{ .host | quote }}
+      http:
+        paths:
+        # Public route: get ratings for a target (accommodation or host)
+        - path: /api/ratings/target
+          pathType: Prefix
+          backend:
+            service:
+              name: {{ include "rating-service.fullname" $ }}
+              port:
+                number: {{ $.Values.service.port }}
+  {{- end }}
+{{- end }}

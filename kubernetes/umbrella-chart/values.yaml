@@ -168,6 +168,15 @@ minio:
       cpu: 250m
       memory: 256Mi
 
+# MinIO Public Ingress - exposes GET-only access to object storage via Kong.
+# Kong strips the /minio prefix before forwarding to MinIO (port 9000).
+# Enable this alongside minio.enabled and set accommodation-service.minio.publicUrl.
+minioIngress:
+  enabled: false  # Enable in environment-specific values
+  className: kong
+  hosts:
+    - host: api.trubanb.local
+
 # ============================================================================
 # RABBITMQ - Message Broker
 # ============================================================================

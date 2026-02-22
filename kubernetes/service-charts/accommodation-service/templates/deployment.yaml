@@ -89,6 +89,11 @@ spec:
         - name: OTEL_SERVICE_NAME
           value: {{ .Values.observability.serviceName | default .Chart.Name | quote }}
         {{- end }}
+        {{- if .Values.reservationService.grpcUrl }}
+        # Reservation service gRPC URL
+        - name: RESERVATION_GRPC_URL
+          value: {{ .Values.reservationService.grpcUrl | quote }}
+        {{- end }}
         # CORS Configuration
         - name: CORS_ORIGIN
           value: {{ .Values.cors.origin | default "*" | quote }}

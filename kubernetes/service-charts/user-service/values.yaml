@@ -80,6 +80,10 @@ ingress:
 jwt:
   secret: "dev-jwt-secret-change-in-production"  # Override in production with strong random secret
 
+# Reservation service gRPC client
+reservationService:
+  grpcUrl: ""  # e.g., trubanb-reservation-service:50052
+
 # OpenTelemetry / Observability configuration
 observability:
   enabled: false

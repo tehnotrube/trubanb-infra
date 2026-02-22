@@ -71,6 +71,10 @@ ingress:
         - path: /api/ratings
           pathType: Prefix
 
+# Reservation service gRPC client
+reservationService:
+  grpcUrl: ""  # e.g., trubanb-reservation-service:50052
+
 # OpenTelemetry / Observability configuration
 observability:
   enabled: false

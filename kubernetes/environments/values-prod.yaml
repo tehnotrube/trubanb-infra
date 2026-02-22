@@ -188,6 +188,12 @@ minio:
       cpu: 250m
       memory: 256Mi
 
+minioIngress:
+  enabled: true
+  className: kong
+  hosts:
+    - host: api.trubanb.com
+
 rabbitmq:
   enabled: true
   auth:
@@ -278,6 +284,9 @@ user-service:
     otlpEndpoint: "http://trubanb-jaeger-collector:4318"
     serviceName: "user-service"
 
+  reservationService:
+    grpcUrl: "trubanb-reservation-service:50052"
+
   extraEnv:
     - name: NODE_ENV
       value: "production"
@@ -307,6 +316,7 @@ accommodation-service:
     port: "9000"
     useSSL: "false"
     bucket: "accommodations"
+    publicUrl: "https://api.trubanb.com/minio/accommodations"
     existingSecret: "trubanb-minio"
     secretKeys:
       rootUserKey: "root-user"
@@ -352,6 +362,9 @@ accommodation-service:
     enabled: true
     otlpEndpoint: "http://trubanb-jaeger-collector:4318"
     serviceName: "accommodation-service"
+
+  reservationService:
+    grpcUrl: "trubanb-reservation-service:50052"
 
   extraEnv:
     - name: NODE_ENV
@@ -417,11 +430,12 @@ reservation-service:
     otlpEndpoint: "http://trubanb-jaeger-collector:4318"
     serviceName: "reservation-service"
 
+  accommodationService:
+    grpcUrl: "trubanb-accommodation-service:50051"
+
   extraEnv:
     - name: NODE_ENV
       value: "production"
-    - name: ACCOMMODATION_GRPC_URL
-      value: "trubanb-accommodation-service:50051"
 
 rating-service:
   enabled: true
@@ -469,6 +483,7 @@ rating-service:
   ingress:
     enabled: true
     jwtEnabled: true
+    publicEnabled: true
     className: kong
     annotations:
       konghq.com/strip-path: "false"
@@ -483,11 +498,12 @@ rating-service:
     otlpEndpoint: "http://trubanb-jaeger-collector:4318"
     serviceName: "rating-service"
 
+  reservationService:
+    grpcUrl: "trubanb-reservation-service:50052"
+
   extraEnv:
     - name: NODE_ENV
       value: "production"
-    - name: RESERVATION_GRPC_URL
-      value: "trubanb-reservation-service:50052"
 
 notification-service:
   enabled: true
