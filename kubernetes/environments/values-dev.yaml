@@ -134,12 +134,18 @@ minio:
   replicaCount: 1
   defaultBuckets: "accommodations:public"
   persistence:
-    enabled: false
+    enabled: true
     size: 2Gi
   resources:
     requests:
       cpu: 100m
       memory: 128Mi
+
+minioIngress:
+  enabled: true
+  className: kong
+  hosts:
+    - host: localhost
 
 rabbitmq:
   enabled: true
@@ -227,6 +233,10 @@ user-service:
     otlpEndpoint: "http://trubanb-jaeger-collector:4318"
     serviceName: "user-service"
 
+  # Reservation service gRPC client
+  reservationService:
+    grpcUrl: "trubanb-reservation-service:50052"
+
   extraEnv:
     - name: NODE_ENV
       value: "development"
@@ -259,6 +269,7 @@ accommodation-service:
     port: "9000"
     useSSL: "false"
     bucket: "accommodations"
+    publicUrl: "http://localhost:30080/minio/accommodations"
     existingSecret: "trubanb-minio"
     secretKeys:
       rootUserKey: "root-user"
@@ -306,6 +317,10 @@ accommodation-service:
     enabled: true
     otlpEndpoint: "http://trubanb-jaeger-collector:4318"
     serviceName: "accommodation-service"
+
+  # Reservation service gRPC client
+  reservationService:
+    grpcUrl: "trubanb-reservation-service:50052"
 
   extraEnv:
     - name: NODE_ENV
@@ -375,11 +390,13 @@ reservation-service:
     otlpEndpoint: "http://trubanb-jaeger-collector:4318"
     serviceName: "reservation-service"
 
+  # Accommodation service gRPC client
+  accommodationService:
+    grpcUrl: "trubanb-accommodation-service:50051"
+
   extraEnv:
     - name: NODE_ENV
       value: "development"
-    - name: ACCOMMODATION_GRPC_URL
-      value: "trubanb-accommodation-service:50051"
 
 # Rating Service - GHCR Image
 rating-service:
@@ -446,11 +463,13 @@ rating-service:
     otlpEndpoint: "http://trubanb-jaeger-collector:4318"
     serviceName: "rating-service"
 
+  # Reservation service gRPC client
+  reservationService:
+    grpcUrl: "trubanb-reservation-service:50052"
+
   extraEnv:
     - name: NODE_ENV
       value: "development"
-    - name: RESERVATION_GRPC_URL
-      value: "trubanb-reservation-service:50052"
 
 # Notification Service - GHCR Image
 notification-service:

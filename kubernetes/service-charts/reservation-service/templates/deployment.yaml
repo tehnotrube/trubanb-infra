@@ -70,6 +70,11 @@ spec:
         - name: OTEL_SERVICE_NAME
           value: {{ .Values.observability.serviceName | default .Chart.Name | quote }}
         {{- end }}
+        {{- if .Values.accommodationService.grpcUrl }}
+        # Accommodation service gRPC URL
+        - name: ACCOMMODATION_GRPC_URL
+          value: {{ .Values.accommodationService.grpcUrl | quote }}
+        {{- end }}
         # CORS Configuration
         - name: CORS_ORIGIN
           value: {{ .Values.cors.origin | default "*" | quote }}

@@ -74,6 +74,11 @@ readinessProbe:
   failureThreshold: 3
   successThreshold: 1
 
+# MinIO public URL - set to external-facing URL when exposed via ingress.
+# When empty, falls back to internal cluster URL (http://<minioHost>:<port>/<bucket>).
+minio:
+  publicUrl: ""
+
 # Ingress configuration - disabled by default, enabled in umbrella chart
 ingress:
   enabled: false
@@ -86,6 +91,10 @@ ingress:
       paths:
         - path: /api/accommodations
           pathType: Prefix
+
+# Reservation service gRPC client
+reservationService:
+  grpcUrl: ""  # e.g., trubanb-reservation-service:50052
 
 # OpenTelemetry / Observability configuration
 observability:

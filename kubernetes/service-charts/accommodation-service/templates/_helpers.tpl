@@ -94,12 +94,17 @@ MinIO secret name - use provided value or construct from release name
 {{- end }}
 
 {{/*
-MinIO public URL - construct from host and bucket
+MinIO public URL - use explicit override when MinIO is exposed via ingress,
+otherwise fall back to the internal cluster URL (in-cluster access only).
 */}}
 {{- define "accommodation-service.minioPublicUrl" -}}
+{{- if .Values.minio.publicUrl }}
+{{- .Values.minio.publicUrl }}
+{{- else }}
 {{- $protocol := ternary "https" "http" (eq .Values.minio.useSSL "true") }}
 {{- $host := include "accommodation-service.minioHost" . }}
 {{- printf "%s://%s:%s/%s" $protocol $host .Values.minio.port .Values.minio.bucket }}
+{{- end }}
 {{- end }}
 
 {{/*
