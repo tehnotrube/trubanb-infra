@@ -551,6 +551,11 @@ kube-prometheus-stack:
   kubeStateMetrics:
     enabled: true
 
+  kubelet:
+      serviceMonitor:
+        cAdvisor: true  # already is
+        cAdvisorMetricRelabelings: []
+    
 # Loki - Log Aggregation
 loki:
   enabled: false  # Enable in environment-specific values
