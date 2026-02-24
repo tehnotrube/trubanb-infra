@@ -44,7 +44,7 @@
 kong:
   enabled: true
 
-  replicaCount: 2
+  replicaCount: 1
 
   proxy:
     type: LoadBalancer
@@ -192,7 +192,7 @@ minioIngress:
   enabled: true
   className: kong
   hosts:
-    - host: api.trubanb.com
+    - host: localhost
 
 rabbitmq:
   enabled: true
@@ -215,16 +215,16 @@ rabbitmq:
 
 # ============================================================================
 # MICROSERVICES
-# All images use the "release" tag from ghcr.io/tehnotrube.
-# The CI pipeline publishes this tag on every release branch push.
+# All images use the "latest" tag from ghcr.io/tehnotrube.
+# The CI pipeline publishes this tag on every main branch push.
 # ============================================================================
 
 user-service:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: ghcr.io/tehnotrube/trubanb-user-service
-    tag: "release"
+    tag: "latest"
     pullPolicy: IfNotPresent
   service:
     port: 3000
@@ -274,7 +274,7 @@ user-service:
     annotations:
       konghq.com/strip-path: "false"
     hosts:
-      - host: api.trubanb.com
+      - host: localhost
         paths:
           - path: /api/users
             pathType: Prefix
@@ -293,10 +293,10 @@ user-service:
 
 accommodation-service:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: ghcr.io/tehnotrube/trubanb-accommodation-service
-    tag: "release"
+    tag: "latest"
     pullPolicy: IfNotPresent
   service:
     port: 3000
@@ -316,7 +316,7 @@ accommodation-service:
     port: "9000"
     useSSL: "false"
     bucket: "accommodations"
-    publicUrl: "https://api.trubanb.com/minio/accommodations"
+    publicUrl: "http://localhost:80/minio/accommodations"
     existingSecret: "trubanb-minio"
     secretKeys:
       rootUserKey: "root-user"
@@ -353,7 +353,7 @@ accommodation-service:
     annotations:
       konghq.com/strip-path: "false"
     hosts:
-      - host: api.trubanb.com
+      - host: localhost
         paths:
           - path: /api/accommodations
             pathType: Prefix
@@ -372,10 +372,10 @@ accommodation-service:
 
 reservation-service:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: ghcr.io/tehnotrube/trubanb-reservation-service
-    tag: "release"
+    tag: "latest"
     pullPolicy: IfNotPresent
   service:
     port: 3000
@@ -420,7 +420,7 @@ reservation-service:
     annotations:
       konghq.com/strip-path: "false"
     hosts:
-      - host: api.trubanb.com
+      - host: localhost
         paths:
           - path: /api/reservations
             pathType: Prefix
@@ -439,10 +439,10 @@ reservation-service:
 
 rating-service:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: ghcr.io/tehnotrube/trubanb-rating-service
-    tag: "release"
+    tag: "latest"
     pullPolicy: IfNotPresent
   service:
     port: 3000
@@ -488,7 +488,7 @@ rating-service:
     annotations:
       konghq.com/strip-path: "false"
     hosts:
-      - host: api.trubanb.com
+      - host: localhost
         paths:
           - path: /api/ratings
             pathType: Prefix
@@ -507,10 +507,10 @@ rating-service:
 
 notification-service:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: ghcr.io/tehnotrube/trubanb-notification-service
-    tag: "release"
+    tag: "latest"
     pullPolicy: IfNotPresent
   service:
     port: 3000
@@ -558,7 +558,7 @@ notification-service:
     annotations:
       konghq.com/strip-path: "false"
     hosts:
-      - host: api.trubanb.com
+      - host: localhost
         paths:
           - path: /api/notifications
             pathType: Prefix
@@ -574,10 +574,10 @@ notification-service:
 
 frontend:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: ghcr.io/tehnotrube/trubanb-frontend
-    tag: "release"
+    tag: "latest"
     pullPolicy: IfNotPresent
   service:
     port: 80
@@ -603,7 +603,7 @@ frontend:
     annotations:
       konghq.com/strip-path: "false"
     hosts:
-      - host: trubanb.com
+      - host: localhost
         paths:
           - path: /
             pathType: Prefix
@@ -683,6 +683,10 @@ kube-prometheus-stack:
 
   nodeExporter:
     enabled: true
+
+  prometheus-node-exporter:
+    hostRootFsMount:
+      enabled: false
 
   kubeStateMetrics:
     enabled: true
